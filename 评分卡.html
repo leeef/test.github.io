@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>征信评分卡系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .input-panel, .result-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+        
+        .section {
+            margin-bottom: 25px;
+        }
+        
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 0.9em;
+        }
+        
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .input-group .hint {
+            font-size: 0.8em;
+            color: #999;
+            margin-top: 3px;
+        }
+        
+        .calculate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .score-display {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: white;
+        }
+        
+        .score-number {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .score-level {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        
+        .score-desc {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+        
+        .detail-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            color: #666;
+        }
+        
+        .detail-value {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .suggestions {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        
+        .suggestions h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .suggestions ul {
+            list-style-position: inside;
+            color: #856404;
+        }
+        
+        .suggestions li {
+            margin: 8px 0;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f5576c, #f093fb, #4facfe);
+            transition: width 1s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏦 征信评分卡系统</h1>
+            <p>智能信用评估，满分100分制</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="input-panel">
+                <h2 style="margin-bottom: 20px; color: #333;">征信数据录入</h2>
+                
+                <div class="section">
+                    <div class="section-title">基本信息</div>
+                    <div class="input-group">
+                        <label>工作稳定性（当前工作年限）</label>
+                        <select id="workStability">
+                            <option value="0">少于6个月</option>
+                            <option value="1">6个月-1年</option>
+                            <option value="2">1-3年</option>
+                            <option value="3">3-5年</option>
+                            <option value="4">5年以上</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>居住稳定性（当前住址居住年限）</label>
+                        <select id="residenceStability">
+                            <option value="0">少于6个月</option>
+                            <option value="1">6个月-1年</option>
+                            <option value="2">1-3年</option>
+                            <option value="3">3-5年</option>
+                            <option value="4">5年以上</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>月收入水平（元）</label>
+                        <select id="monthlyIncome">
+                            <option value="0">5000以下</option>
+                            <option value="1">5000-10000</option>
+                            <option value="2">10000-20000</option>
+                            <option value="3">20000-50000</option>
+                            <option value="4">50000以上</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">信用历史</div>
+                    <div class="input-group">
+                        <label>近两年逾期次数</label>
+                        <input type="number" id="overdueCount" min="0" value="0">
+                        <span class="hint">包括信用卡、贷款等所有逾期记录</span>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>最长逾期天数</label>
+                        <input type="number" id="maxOverdueDays" min="0" value="0">
+                        <span class="hint">历史最长单次逾期天数</span>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>信用历史长度（年）</label>
+                        <input type="number" id="creditHistory" min="0" step="0.5" value="0">
+                        <span class="hint">首次开立信用账户至今</span>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">账户信息</div>
+                    <div class="input-group">
+                        <label>信用卡数量</label>
+                        <input type="number" id="creditCardCount" min="0" value="0">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>信用卡使用率（%）</label>
+                        <input type="number" id="creditUtilization" min="0" max="100" value="0">
+                        <span class="hint">已用额度/总额度×100</span>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>贷款账户数量</label>
+                        <input type="number" id="loanCount" min="0" value="0">
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">资产情况</div>
+                    <div class="input-group">
+                        <label>房产情况</label>
+                        <select id="propertyStatus">
+                            <option value="0">无房产</option>
+                            <option value="1">有按揭房产</option>
+                            <option value="2">有全款房产1套</option>
+                            <option value="3">有全款房产2套及以上</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>车产情况</label>
+                        <select id="vehicleStatus">
+                            <option value="0">无车</option>
+                            <option value="1">有贷款车辆</option>
+                            <option value="2">有全款车辆</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <div class="section-title">查询记录</div>
+                    <div class="input-group">
+                        <label>近6个月查询次数</label>
+                        <input type="number" id="queryCount" min="0" value="0">
+                        <span class="hint">机构查询征信报告次数</span>
+                    </div>
+                </div>
+                
+                <button class="calculate-btn" onclick="calculateScore()">计算信用评分</button>
+            </div>
+            
+            <div class="result-panel">
+                <h2 style="margin-bottom: 20px; color: #333;">评分结果</h2>
+                
+                <div id="resultContent" class="hidden">
+                    <div class="score-display">
+                        <div class="score-number" id="scoreNumber">--</div>
+                        <div class="score-level" id="scoreLevel">--</div>
+                        <div class="score-desc" id="scoreDesc">--</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-section">
+                        <h3 style="margin-bottom: 15px;">评分明细</h3>
+                        <div class="detail-item">
+                            <span class="detail-label">基本信息得分</span>
+                            <span class="detail-value" id="basicScore">0</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">信用历史得分</span>
+                            <span class="detail-value" id="historyScore">0</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">账户信息得分</span>
+                            <span class="detail-value" id="accountScore">0</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">资产情况得分</span>
+                            <span class="detail-value" id="assetScore">0</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">查询记录得分</span>
+                            <span class="detail-value" id="queryScore">0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="suggestions" id="suggestions">
+                        <h3>改善建议</h3>
+                        <ul id="suggestionsList">
+                        </ul>
+                    </div>
+                </div>
+                
+                <div id="emptyState" style="text-align: center; padding: 50px 0; color: #999;">
+                    <p style="font-size: 1.2em;">请填写征信数据并点击"计算信用评分"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function calculateScore() {
+            // 获取输入值
+            const workStability = parseInt(document.getElementById('workStability').value);
+            const residenceStability = parseInt(document.getElementById('residenceStability').value);
+            const monthlyIncome = parseInt(document.getElementById('monthlyIncome').value);
+            const overdueCount = parseInt(document.getElementById('overdueCount').value) || 0;
+            const maxOverdueDays = parseInt(document.getElementById('maxOverdueDays').value) || 0;
+            const creditHistory = parseFloat(document.getElementById('creditHistory').value) || 0;
+            const creditCardCount = parseInt(document.getElementById('creditCardCount').value) || 0;
+            const creditUtilization = parseInt(document.getElementById('creditUtilization').value) || 0;
+            const loanCount = parseInt(document.getElementById('loanCount').value) || 0;
+            const propertyStatus = parseInt(document.getElementById('propertyStatus').value);
+            const vehicleStatus = parseInt(document.getElementById('vehicleStatus').value);
+            const queryCount = parseInt(document.getElementById('queryCount').value) || 0;
+            
+            // 评分计算
+            let scores = {
+                basic: 0,
+                history: 0,
+                account: 0,
+                asset: 0,
+                query: 0
+            };
+            
+            let suggestions = [];
+            
+            // 1. 基本信息评分 (20分)
+            scores.basic += workStability * 2.5; // 最高10分
+            if (workStability < 2) suggestions.push("建议保持稳定的工作，避免频繁跳槽");
+            
+            scores.basic += residenceStability * 1.5; // 最高6分
+            if (residenceStability < 2) suggestions.push("建议保持稳定的居住地址");
+            
+            scores.basic += monthlyIncome * 1; // 最高4分
+            if (monthlyIncome < 2) suggestions.push("提高收入水平有助于提升信用评分");
+            
+            // 2. 信用历史评分 (35分)
+            // 逾期次数扣分
+            if (overdueCount === 0) {
+                scores.history += 20;
+            } else if (overdueCount <= 2) {
+                scores.history += 15;
+                suggestions.push("尽量避免逾期，按时还款");
+            } else if (overdueCount <= 5) {
+                scores.history += 8;
+                suggestions.push("逾期次数偏多，需要改善还款习惯");
+            } else {
+                scores.history += 0;
+                suggestions.push("逾期次数过多，严重影响信用，务必按时还款");
+            }
+            
+            // 最长逾期天数扣分
+            if (maxOverdueDays === 0) {
+                scores.history += 10;
+            } else if (maxOverdueDays <= 30) {
+                scores.history += 7;
+            } else if (maxOverdueDays <= 60) {
+                scores.history += 4;
+                suggestions.push("避免长时间逾期，及时处理逾期账单");
+            } else {
+                scores.history += 0;
+                suggestions.push("存在严重逾期记录，需要尽快处理");
+            }
+            
+            // 信用历史长度加分
+            if (creditHistory >= 5) {
+                scores.history += 5;
+            } else if (creditHistory >= 3) {
+                scores.history += 3;
+            } else if (creditHistory >= 1) {
+                scores.history += 1;
+                suggestions.push("信用历史较短，建议保持良好的信用记录");
+            } else {
+                suggestions.push("建议建立信用历史，申请信用卡并按时还款");
+            }
+            
+            // 3. 账户信息评分 (25分)
+            // 信用卡数量
+            if (creditCardCount >= 2 && creditCardCount <= 5) {
+                scores.account += 8;
+            } else if (creditCardCount === 1) {
+                scores.account += 5;
+                suggestions.push("可以适当增加1-2张信用卡，丰富信用类型");
+            } else if (creditCardCount > 5) {
+                scores.account += 4;
+                suggestions.push("信用卡数量过多，建议适当减少");
+            } else {
+                scores.account += 0;
+                suggestions.push("建议申请1-2张信用卡建立信用记录");
+            }
+            
+            // 信用卡使用率
+            if (creditUtilization <= 30) {
+                scores.account += 12;
+            } else if (creditUtilization <= 50) {
+                scores.account += 8;
+                suggestions.push("信用卡使用率略高，建议控制在30%以下");
+            } else if (creditUtilization <= 70) {
+                scores.account += 4;
+                suggestions.push("信用卡使用率偏高，建议降低至30%以下");
+            } else {
+                scores.account += 0;
+                suggestions.push("信用卡使用率过高，严重影响信用评分，请尽快还款");
+            }
+            
+            // 贷款账户数量
+            if (loanCount <= 2 && loanCount > 0) {
+                scores.account += 5;
+            } else if (loanCount === 0) {
+                scores.account += 3;
+            } else if (loanCount <= 4) {
+                scores.account += 2;
+                suggestions.push("贷款账户较多，注意控制负债");
+            } else {
+                scores.account += 0;
+                suggestions.push("贷款账户过多，建议减少贷款数量");
+            }
+            
+            // 4. 资产情况评分 (10分)
+            scores.asset += propertyStatus * 2; // 最高6分
+            if (propertyStatus === 0) suggestions.push("拥有房产能显著提升信用评分");
+            
+            scores.asset += vehicleStatus * 2; // 最高4分
+            
+            // 5. 查询记录评分 (10分)
+            if (queryCount <= 2) {
+                scores.query += 10;
+            } else if (queryCount <= 5) {
+                scores.query += 6;
+                suggestions.push("近期查询次数略多，避免频繁申请信贷产品");
+            } else if (queryCount <= 10) {
+                scores.query += 2;
+                suggestions.push("查询次数过多，建议减少信贷申请");
+            } else {
+                scores.query += 0;
+                suggestions.push("查询次数严重超标，停止申请新的信贷产品");
+            }
+            
+            // 计算总分
+            const totalScore = Math.min(100, Math.round(
+                scores.basic + scores.history + scores.account + scores.asset + scores.query
+            ));
+            
+            // 确定信用等级
+            let level, desc;
+            if (totalScore >= 90) {
+                level = "AAA级 - 信用极好";
+                desc = "信用记录优秀，可享受最优惠的贷款利率";
+            } else if (totalScore >= 80) {
+                level = "AA级 - 信用优秀";
+                desc = "信用状况良好，容易获得贷款批准";
+            } else if (totalScore >= 70) {
+                level = "A级 - 信用良好";
+                desc = "信用正常，可以获得标准贷款条件";
+            } else if (totalScore >= 60) {
+                level = "BBB级 - 信用一般";
+                desc = "信用存在瑕疵，贷款可能需要担保";
+            } else if (totalScore >= 50) {
+                level = "BB级 - 信用较差";
+                desc = "信用问题较多，获得贷款较困难";
+            } else {
+                level = "B级 - 信用很差";
+                desc = "信用严重不良，基本无法获得贷款";
+            }
+            
+            // 显示结果
+            document.getElementById('scoreNumber').textContent = totalScore;
+            document.getElementById('scoreLevel').textContent = level;
+            document.getElementById('scoreDesc').textContent = desc;
+            document.getElementById('progressFill').style.width = totalScore + '%';
+            
+            document.getElementById('basicScore').textContent = Math.round(scores.basic) + '/20';
+            document.getElementById('historyScore').textContent = Math.round(scores.history) + '/35';
+            document.getElementById('accountScore').textContent = Math.round(scores.account) + '/25';
+            document.getElementById('assetScore').textContent = Math.round(scores.asset) + '/10';
+            document.getElementById('queryScore').textContent = Math.round(scores.query) + '/10';
+            
+            // 显示建议
+            const suggestionsList = document.getElementById('suggestionsList');
+            suggestionsList.innerHTML = '';
+            if (suggestions.length === 0) {
+                suggestions.push("您的信用状况优秀，请继续保持！");
+            }
+            suggestions.forEach(suggestion => {
+                const li = document.createElement('li');
+                li.textContent = suggestion;
+                suggestionsList.appendChild(li);
+            });
+            
+            // 显示/隐藏相关元素
+            document.getElementById('resultContent').classList.remove('hidden');
+            document.getElementById('emptyState').classList.add('hidden');
+            
+            // 滚动到结果区域
+            document.querySelector('.result-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
